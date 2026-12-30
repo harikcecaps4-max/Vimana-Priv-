@@ -11,4 +11,4 @@ Customers, families and hospital coordinators in India may need to contact sever
 
 ## Project status
 
-Documentation only. No code, dependencies, database connection or tests exist yet. Sample data only; no payments, no live tracking, no real emergency use (VimanaOne Care shows `112`/`108` first and is labelled "not for real emergencies"). Database is Neon Postgres (accepted); other technology choices are `proposed`. Install and run commands: Open.
+Documentation only. No code, dependencies, database connection or tests exist yet. Sample data only; no payments, no live tracking, no real emergency use (VimanaOne Care shows `112`/`108` first and is labelled "not for real emergencies"). Accepted stack: Next.js, Neon Postgres, Drizzle, Argon2id, and v1 Postgres `bytea` sample documents (`D01`–`D03`, `D08`). Proposed: Better Auth, Vercel, Vitest/Playwright/k6. Install and run commands: Open.

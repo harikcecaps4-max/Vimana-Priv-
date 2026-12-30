@@ -2,9 +2,9 @@
 
 ## Foundation
 - [x] Agree on VimanaOne scope and record source-of-truth requirements (`docs/REQUIREMENTS.md`).
-- [x] Accept core stack (Next.js, Neon Postgres, Drizzle, Argon2id), v1 document rules, enums, `aircraft_types` lookup, and quote/retry rules (`docs/DECISIONS.md`).
+- [x] Accept core stack, v1 document rules, enums, `aircraft_types` lookup, roles, quote busy window, INR currency, optional airport codes, min 10-char password, `care_details` server checks, and complete DB design (`docs/ARCHITECTURE.md`, `docs/DECISIONS.md`).
 - [ ] Verify Better Auth (`proposed`) + Argon2id compatibility in project setup and confirm `btree_gist` on Neon Postgres.
-- [ ] Resolve remaining `Open` items (`users.role`, flight-window/`period` schema, turnaround buffer, holding statuses, hosting budget, real-data retention).
+- [ ] Resolve remaining `Open` items (hosting budget/quotas, `aircraft_types` extra specs, `documents.doc_type`, `verifications` token uniqueness, real-data retention, project commands).
 - [ ] Verify all ten Markdown files in `/Users/maverick/Vimana Privé/` and commit them (owner runs git).
 
 ## First release

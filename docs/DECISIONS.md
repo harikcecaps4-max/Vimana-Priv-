@@ -26,7 +26,7 @@ Keep previous entries when a decision changes.
 - Context: FR-01 requires salted password hashes; NFR-03 requires strict access control.
 - Alternatives: scrypt/bcrypt, Auth.js, custom DB sessions.
 - Choice and reason: Argon2id accepted. Better Auth proposed; official docs confirm custom `emailAndPassword.password.{hash, verify}` callbacks override its default `scrypt` ([security docs](https://better-auth.com/docs/concepts/security#password-hashing), [options docs](https://better-auth.com/docsv2/reference/options)).
-- Consequences: Must run on Node.js runtime (verify `argon2` native module on hosting target: Open) and disable/avoid Edge runtime for auth routes.
+- Consequences: Must run on Node.js runtime (verify `argon2` native module on hosting target: Open) and disable/avoid Edge runtime for auth routes. Minimum password length: 10 characters (see D10). Password hash lives in `accounts.password` (`provider_id = 'credential'`) when Better Auth is used.
 - Revisit when: Better Auth adapter/runtime check fails at project setup.
 
 ## D04 — Double-booking prevention and selection retry
@@ -34,8 +34,8 @@ Keep previous entries when a decision changes.
 - Status: proposed (`btree_gist` exclusion constraint); accepted (selection retry rule)
 - Context: FR-04 and NFR-08 prohibit overlapping bookings on the same aircraft; clients may retry selection.
 - Alternatives: Application-only lock, unique start-date slot, rejecting all retries with `409`.
-- Choice and reason: Single transaction row lock + Postgres `EXCLUDE` constraint on `(aircraft_id, period)` using `btree_gist`. Retrying with the same `quote_id` returns the existing booking; selecting a different `quote_id` returns `409`.
-- Consequences: Idempotent safe retries and DB-level overlap guarantee; turnaround buffer and holding statuses still Open.
+- Choice and reason: Single transaction row lock + Postgres `EXCLUDE` constraint on `(aircraft_id, period)` using `btree_gist`, applying **only to `confirmed` bookings** (`bookings.status`: `confirmed`, `cancelled`). Booking copies `quotes.start_at` and `quotes.end_at` (full busy window incl. positioning, return and turnaround; no separate buffer). Retrying with the same `quote_id` returns the existing booking; selecting a different `quote_id` returns `409`.
+- Consequences: Idempotent safe retries and DB-level overlap guarantee; `btree_gist` support on Neon still Open.
 - Revisit when: Neon compatibility check fails (Open).
 
 ## D05 — Document storage in Cloudflare R2
@@ -84,6 +84,23 @@ Keep previous entries when a decision changes.
   - Request status: `open`, `selected`, `cancelled`, `expired`.
   - Quote status: `submitted`, `selected`, `rejected`, `withdrawn`.
   - Verification status (operators, aircraft, documents): `pending`, `approved`, `rejected`, `suspended`.
-  - Quote `arrival_estimate`: `timestamptz`. One quote per `(request_id, aircraft_id)`; operator may edit own quote until selection.
-- Consequences: Consistent DB constraints and state transitions; `users.role`, `bookings.status` and flight-window/period columns remain Open.
+  - Quote `arrival_estimate`: `timestamptz` (estimated arrival at destination). One quote per `(request_id, aircraft_id)`; operator may edit own quote until selection.
+- Consequences: Consistent DB constraints and state transitions; see D10 for roles, quote busy window, currency, locations, password length and `care_details` access.
 - Revisit when: workflows require additional states or multi-leg quotes.
+
+## D10 — Roles, quote window, currency, locations, password length and `care_details` access
+- Date and owner: 2026-12-30, project owner
+- Status: accepted
+- Context: Close remaining core database design questions in [ARCHITECTURE.md](ARCHITECTURE.md).
+- Alternatives: 3-role split, separate turnaround buffer, multi-currency, mandatory airport codes, Postgres RLS in v1.
+- Choice and reason:
+  - `users.role`: `customer`, `hospital_coordinator`, `operator`, `admin` (one per account; families use `customer`; `admin` cannot self-register).
+  - `arrival_estimate`: estimated arrival at destination.
+  - Each quote stores `start_at` and `end_at` (`timestamptz`, full busy window incl. positioning, return and turnaround); booking uses them directly (no separate buffer). `requests.requested_end_at` is optional.
+  - `bookings.status`: `confirmed`, `cancelled`; overlap exclusion constraint applies only to `confirmed` bookings.
+  - Currency: `INR` only in v1.
+  - Locations: name required, airport code optional.
+  - Password: minimum 10 characters.
+  - `care_details`: server permission checks in v1; Postgres RLS deferred.
+- Consequences: Complete v1 relational schema ready for future project setup; non-v1 features (RLS, multi-currency) deferred.
+- Revisit when: moving past v1 sample data or adding international currencies.
